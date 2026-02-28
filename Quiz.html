@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Awesome Quiz Application</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #1e90ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .quiz-container {
+      background-color: #fff;
+      padding: 20px 30px;
+      border-radius: 8px;
+      width: 400px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      text-align: left;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+    .question {
+      font-size: 18px;
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+
+    .options button {
+      display: block;
+      font-weight: bold;
+      width: 100%;
+      margin-bottom: 10px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background-color: #f9f9f9;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .options button.correct {
+      background-color: #d4edda;
+      border-color: #28a745;
+    }
+    .options button.wrong {
+      background-color: #f8d7da;
+      border-color: #dc3545;
+    }
+    .options button:disabled {
+      cursor: not-allowed;
+    }
+    .navigation {
+      text-align: right;
+      margin-top: 15px;
+    }
+    .navigation button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 5px;
+      background-color: #1e90ff;
+      color: #fff;
+      cursor: pointer;
+    }
+    .navigation button:disabled {
+      background-color: #999;
+      cursor: not-allowed;
+    }
+    .result {
+      text-align: center;
+    }
+    .result h2 {
+      margin-bottom: 15px;
+    }
+    .result button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background-color: #1e90ff;
+      color: #fff;
+      cursor: pointer;
+    }
+    .start-screen {
+      text-align: center;
+    }
+    .start-screen button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      background-color: #1e90ff;
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-container" id="quizApp">
+    <div class="start-screen" id="startScreen">
+      <h2>Welcome to Awesome Quiz!</h2>
+      <p>You have 10 seconds per question.</p>
+      <button onclick="startQuiz()">Start Quiz</button>
+    </div>
+
+    <div id="quizScreen" style="display: none;">
+      <div class="header">
+        <div id="questionNumber">1 of 5</div>
+        <div id="timer">Time Left: 15s</div>
+      </div>
+      <div class="question" id="questionText"></div>
+      <div class="options" id="optionsContainer"></div>
+      <div class="navigation">
+        <button id="nextBtn" onclick="nextQuestion()" disabled>Next</button>
+      </div>
+    </div>
+
+    <div id="resultScreen" style="display: none;" class="result">
+      <h2>Quiz Completed!</h2>
+      <p id="scoreText">You scored 0 / 0</p>
+      <button onclick="restartQuiz()">Restart Quiz</button>
+    </div>
+  </div>
+
+  <script>
+    const quizData = [
+      {
+        question: "What does HTML stand for?",
+        options: [
+          "Hyper Text Preprocessor",
+          "Hyper Text Markup Language",
+          "Hyper Text Multiple Language",
+          "Hyper Tool Multi Language"
+        ],
+        answer: 1
+      },
+      {
+        question: "Which language runs in a browser?",
+        options: ["Java", "C", "Python", "JavaScript"],
+        answer: 3
+      },
+      {
+        question: "What does CSS stand for?",
+        options: [
+          "Cascading Style Sheets",
+          "Computer Style Sheets",
+          "Creative Style System",
+          "Colorful Style Sheets"
+        ],
+        answer: 0
+      },
+      {
+        question: "Inside which HTML element do we put the JavaScript?",
+        options: ["<js>", "<script>", "<scripting>", "<javascript>"],
+        answer: 1
+      },
+      {
+        question: "What year was JavaScript launched?",
+        options: ["1996", "1995", "1994", "None of the above"],
+        answer: 1
+      }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 15;
+
+    const startScreen = document.getElementById('startScreen');
+    const quizScreen = document.getElementById('quizScreen');
+    const resultScreen = document.getElementById('resultScreen');
+    const questionText = document.getElementById('questionText');
+    const optionsContainer = document.getElementById('optionsContainer');
+    const questionNumber = document.getElementById('questionNumber');
+    const timerDisplay = document.getElementById('timer');
+    const nextBtn = document.getElementById('nextBtn');
+    const scoreText = document.getElementById('scoreText');
+
+    function startQuiz() {
+      startScreen.style.display = 'none';
+      quizScreen.style.display = 'block';
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      resetState();
+      const q = quizData[currentQuestion];
+      questionText.innerText = q.question;
+      questionNumber.innerText = `${currentQuestion + 1} of ${quizData.length}`;
+      q.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.innerText = option;
+        btn.onclick = () => selectOption(index);
+        optionsContainer.appendChild(btn);
+      });
+      startTimer();
+    }
+
+    function resetState() {
+      clearInterval(timer);
+      timeLeft = 10;
+      timerDisplay.innerText = `Time Left: ${timeLeft}s`;
+      nextBtn.disabled = true;
+      optionsContainer.innerHTML = '';
+    }
+
+    function startTimer() {
+      timer = setInterval(() => {
+        timeLeft--;
+        timerDisplay.innerText = `Time Left: ${timeLeft}s`;
+        if(timeLeft <= 0) {
+          clearInterval(timer);
+          disableOptions();
+          nextBtn.disabled = false;
+        }
+      }, 1000);
+    }
+
+    function selectOption(index) {
+      clearInterval(timer);
+      const q = quizData[currentQuestion];
+      const buttons = optionsContainer.children;
+      if(index === q.answer) {
+        buttons[index].classList.add('correct');
+        score++;
+      } else {
+        buttons[index].classList.add('wrong');
+      }
+      disableOptions();
+      nextBtn.disabled = false;
+    }
+
+    function disableOptions() {
+      Array.from(optionsContainer.children).forEach(btn => btn.disabled = true);
+    }
+
+    function nextQuestion() {
+      currentQuestion++;
+      if(currentQuestion < quizData.length) {
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      quizScreen.style.display = 'none';
+      resultScreen.style.display = 'block';
+      scoreText.innerText = `You scored ${score} / ${quizData.length}`;
+    }
+
+    function restartQuiz() {
+      currentQuestion = 0;
+      score = 0;
+      resultScreen.style.display = 'none';
+      startScreen.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
